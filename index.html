@@ -244,6 +244,38 @@ body.ops .views,body.ops #planView,body.ops #atcView,body.ops #shareBtn,body.ops
 #landFx .spark{position:absolute;width:6px;height:6px;border-radius:2px;background:var(--c);top:50%;left:50%;opacity:0;animation:lfSpark 1.1s 1s ease-out both}
 @keyframes lfSpark{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(200deg)}}
 @media (prefers-reduced-motion:reduce){#landFx *{animation:none!important;transition:none!important}#landFx .bar i{width:var(--w)!important}}
+.opsTabs{display:flex;gap:6px;margin:0 0 12px}
+.opsTabs button{border:1px solid var(--line);background:var(--field);color:var(--fg);border-radius:999px;padding:7px 14px;font:600 .85rem var(--f-body);cursor:pointer}
+.opsTabs button[aria-pressed="true"]{background:var(--accent2);border-color:var(--accent2);color:#0b1310}
+.sts{--e-bg:#0d1512;--e-panel:#15211c;--e-line:#26382f;--e-fg:#eaf6ef;--e-mut:#8fae9d;
+  background:var(--e-bg);color:var(--e-fg);border:1px solid var(--e-line);border-radius:18px;padding:18px 20px 22px;max-width:900px;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.sts h3{font:800 .78rem var(--f-body);letter-spacing:.18em;text-transform:uppercase;color:#34d399;margin:22px 0 10px}
+.sts h3:first-child{margin-top:0}
+.sts .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+@media (max-width:640px){.sts{padding:14px 12px}.sts .tiles{grid-template-columns:1fr 1fr}.sts .t.hero{grid-column:span 2}}
+.sts .t{background:var(--e-panel);border:1px solid var(--e-line);border-radius:10px;padding:10px 12px;min-width:0}
+.sts .t small{display:block;color:var(--e-mut);font-size:.68rem;text-transform:uppercase;letter-spacing:.09em}
+.sts .t b{display:block;font:700 1.08rem var(--f-mono);margin-top:3px;overflow-wrap:anywhere;line-height:1.25}
+.sts .t span{display:block;color:var(--e-mut);font-size:.75rem;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sts .t.hero{grid-column:span 2}
+.sts .t.hero b{font-size:1.9rem;color:#a3e635}
+.sts .box{background:var(--e-panel);border:1px solid var(--e-line);border-radius:10px;padding:10px 12px;margin-top:8px;min-width:0}
+.sts .box>small{display:block;color:var(--e-mut);font-size:.7rem;text-transform:uppercase;letter-spacing:.09em;margin-bottom:6px}
+.sts .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+@media (max-width:640px){.sts .two{grid-template-columns:minmax(0,1fr)}}
+.sts svg{display:block;width:100%;height:auto;overflow:visible}
+.sts .lg{display:flex;gap:14px;flex-wrap:wrap;font-size:.78rem;color:var(--e-mut);margin:2px 0 6px}
+.sts .lg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.sts .lg i.ln{width:16px;height:3px;border-radius:2px;vertical-align:2px}
+.sts table{width:100%;border-collapse:collapse;font-size:.84rem}
+.sts th{text-align:left;color:var(--e-mut);font-weight:600;font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;padding:4px 6px;border-bottom:1px solid var(--e-line)}
+.sts td{padding:6px;border-bottom:1px solid #1d2b25;white-space:nowrap}
+.sts td.n,.sts th.n{text-align:right;font-family:var(--f-mono)}
+.sts td .bar{display:inline-block;height:8px;border-radius:4px;background:#10b981;vertical-align:middle;margin-right:8px}
+.sts .tw{overflow-x:auto}
+.sts .note{color:var(--e-mut);font-size:.8rem;margin:8px 0 0;line-height:1.45}
+.sts .tip{position:fixed;pointer-events:none;z-index:95;background:#0b1310;border:1px solid #26382f;color:#eaf6ef;border-radius:8px;padding:6px 9px;font:600 .78rem var(--f-body);box-shadow:0 8px 20px rgba(0,0,0,.4);white-space:nowrap}
+.sts .hit{fill:transparent;cursor:default}
 .eofEmpty{border:2px dashed var(--line);border-radius:14px;padding:40px 20px;text-align:center;color:var(--muted)}
 .eofEmpty b{display:block;color:var(--fg);font-size:1.1rem;margin-bottom:6px}
 h1 .tw{color:#fff}
@@ -625,6 +657,7 @@ footer{margin-top:22px;color:var(--muted);font-size:.78rem}
       </div>
     </div>
     <div style="display:grid;gap:18px;min-width:0">
+      <div class="opsTabs" role="group" aria-label="Flight Ops view"><button type="button" data-t="report" aria-pressed="true">Flight report</button><button type="button" data-t="stats" aria-pressed="false">Statistics</button></div>
       <article class="eof livecard" id="opsLiveCard" hidden>
         <div class="top"><span class="tag live">Live flight</span><span class="date" id="opsLiveInfo"></span></div>
         <div class="vis" style="padding:0 16px 16px">
@@ -633,6 +666,7 @@ footer{margin-top:22px;color:var(--muted);font-size:.78rem}
         </div>
       </article>
       <div id="eofWrap" style="min-width:0"></div>
+      <div id="statsWrap" style="min-width:0" hidden></div>
     </div>
   </section>
 
@@ -1839,14 +1873,17 @@ function FO_tick(){
     if(me.alt>FO.maxAlt) FO.maxAlt=me.alt;
     if(me.gs>FO.maxGs) FO.maxGs=me.gs;
     if(me.alt<1000 && me.gs>200) FO.fast++;
+    /* go-around: came down low near an airport, then climbed away without touching down */
+    if(FO.tOff && me.t-FO.tOff>90000 && me.alt<400 && foApt(me.x,me.y)) FO.low=1;
+    else if(FO.low && me.alt>1000){ FO.low=0; FO.go=(FO.go||0)+1; }
   }
   if(FO.phase==="gate"||FO.phase==="taxi"){
-    if(!me.ground){ FO.phase="air"; FO.tOff=me.t; if(!FO.dep) FO.dep=foApt(p[1],p[2]); }
+    if(!me.ground){ FO.phase="air"; FO.tOff=me.t; FO.toHdg=me.hdg; if(!FO.dep) FO.dep=foApt(p[1],p[2]); }
     else FO.phase=me.gs>=3?"taxi":"gate";
     if(FO.phase==="gate" && !FO.tOff){ FO.start=me.t; FO.nm=0; FO.pts=FO.pts.slice(-1); FO.dep=foApt(me.x,me.y)||FO.dep; FO.plan={dep:$("dep").value,arr:$("arr").value,cs:($("callsign").value||"").trim()}; }
   } else if(FO.phase==="air"){
     if(me.ground){
-      FO.phase="landed"; FO.tLand=me.t; FO.tdGs=me.gs||p[4]; FO.arr=foApt(me.x,me.y);
+      FO.phase="landed"; FO.tLand=me.t; FO.tdHdg=me.hdg; FO.tdGs=me.gs||p[4]; FO.arr=foApt(me.x,me.y);
       /* landing rate: descent trend over the last airborne samples (skips repeated, stale samples from the live feed) */
       let air=FO.pts.filter(q=>!q[5] && me.t-q[0]<=25000), vs=null;
       air=air.filter((q,k)=>k===0 || q[1]!==air[k-1][1] || q[2]!==air[k-1][2] || q[3]!==air[k-1][3]);
@@ -1908,7 +1945,7 @@ function foFinish(end){
   const step=Math.max(1,Math.ceil(r.pts.length/400)); r.pts=r.pts.filter((q,i)=>i%step===0||i===r.pts.length-1);
   r.score=foScore(r); r.id=r.done.toString(36);
   { const log=foLog(); log.unshift(r); foStore(log); }
-  FO_VIEW=r; try{ localStorage.setItem("atc24-ops-view",r.id); }catch(e){} foRender(); foShowReport(r);
+  FO_VIEW=r; try{ localStorage.setItem("atc24-ops-view",r.id); }catch(e){} foRender(); foShowReport(r); if(FO_TAB==="stats") setOpsTab("report");
   if(document.body.classList.contains("ops")) toast("Flight complete. Your report is ready.");
   else toast("Flight complete. Open Flight Ops to see your report.");
 }
@@ -1943,7 +1980,7 @@ function foRender(){
     const a=document.createElement("span"); a.className="r"; a.textContent=(r.dep||"???")+" → "+(r.arr||"???")+"  "+r.cs;
     const g=document.createElement("span"); g.className="g"; g.textContent=r.score?r.score.g:"";
     const d=document.createElement("span"); d.className="d"; d.textContent=new Date(r.done).toLocaleDateString([], {day:"numeric",month:"short"})+" · "+fmtDur((r.tLand||r.last)-r.tOff)+" · "+(r.score?r.score.land:"");
-    b.append(a,g,d); b.onclick=()=>{ FO_VIEW=r; foShowReport(r); foRender(); }; li.append(b); h.append(li); });
+    b.append(a,g,d); b.onclick=()=>{ FO_VIEW=r; setOpsTab("report"); foShowReport(r); foRender(); }; li.append(b); h.append(li); });
   try{ foLiveDraw(); }catch(e){ console.warn(e); }
   $("opsHistNote").textContent= all.length? all.length+" flight"+(all.length===1?"":"s")+" saved on this device"+(fq?" · showing "+log.length:"")+". There\u2019s no limit." : "No flights yet. Your reports are kept on this device.";
 }
@@ -1973,7 +2010,8 @@ let FO_LM=null;
 function foLiveDraw(){
   const card=$("opsLiveCard"); if(!card) return;
   const me=TRACK.on?TRACK.me:null;
-  const show=!!(TRACK.on && FO && FO.pts && FO.pts.length && FO.tOff);
+  let show=!!(TRACK.on && FO && FO.pts && FO.pts.length && FO.tOff);
+  if(typeof FO_TAB!=="undefined" && FO_TAB==="stats") show=false;
   card.hidden=!show; { const em=$("eofWrap").querySelector(".eofEmpty"); if(em) em.hidden=show; } if(!show) return;
   const svg=$("opsLiveMap");
   if(!FO_LM){
@@ -2072,6 +2110,183 @@ function foAltSvg(r){
   if(r.tLand){ const x=X(r.tLand); el("line",{x1:x,x2:x,y1:16,y2:140,stroke:"#a3e635","stroke-width":1,"stroke-dasharray":"2 3"},svg); }
   return svg;
 }
+/* ---- Flight Ops statistics: everything is worked out from the saved reports ---- */
+let FO_TAB="report";
+function rwyOf(h){ if(h==null||isNaN(h)) return ""; let n=Math.round(((+h%360)+360)%360/10); if(n===0) n=36; return String(n).padStart(2,"0"); }
+function foDerive(r){
+  if(r._d) return r._d;
+  const dur=r.tOff?(r.tLand||r.last)-r.tOff:0, block=(r.last||0)-(r.start||0);
+  const air=(r.pts||[]).filter(q=>!q[5]); let cruise=null, climb=null, desc=null, avgGs=null;
+  if(!r.thin && air.length>=4){
+    const top=air.filter(q=>q[3]>=0.8*r.maxAlt).map(q=>q[3]).sort((a,b)=>a-b); if(top.length) cruise=top[Math.floor(top.length/2)];
+    avgGs=air.reduce((a,q)=>a+q[4],0)/air.length;
+    const iTop=air.findIndex(q=>q[3]>=0.9*r.maxAlt); if(iTop>0){ const a=air[0], b=air[iTop], dt=(b[0]-a[0])/60000; if(dt>0.1 && b[3]>a[3]) climb=(b[3]-a[3])/dt; }
+    let jTop=-1; for(let j=air.length-1;j>=0;j--) if(air[j][3]>=0.9*r.maxAlt){ jTop=j; break; }
+    if(r.tLand && jTop>=0 && jTop<air.length-1){ const a=air[jTop], b=air[air.length-1], dt=(b[0]-a[0])/60000; if(dt>0.1 && a[3]>b[3]) desc=(a[3]-b[3])/dt; }
+  }
+  const sc=r.score||foScore(r);
+  return r._d={dur,block,cruise,climb,desc,avgGs,sc,div:!!(r.tLand&&r.arr&&r.plan&&r.plan.arr&&r.arr!==r.plan.arr),done:r.end==="done",landed:!!r.tLand};
+}
+function foStatsCalc(log){
+  const F=log.filter(r=>r.tOff).slice().sort((a,b)=>a.done-b.done);
+  const S={F,n:F.length}; if(!F.length) return S;
+  const D=F.map(foDerive), sum=a=>a.reduce((x,y)=>x+y,0), avg=a=>a.length?sum(a)/a.length:null;
+  const cnt=(arr)=>{ const m=new Map(); arr.forEach(k=>{ if(k) m.set(k,(m.get(k)||0)+1); }); return [...m.entries()].sort((a,b)=>b[1]-a[1]); };
+  S.hours=sum(D.map(d=>d.dur)); S.block=sum(D.map(d=>d.block)); S.nm=sum(F.map(r=>r.nm||0));
+  S.avgDur=S.hours/F.length; let li=0,si=0; D.forEach((d,i)=>{ if(d.dur>D[li].dur) li=i; if(d.dur<D[si].dur) si=i; }); S.longest=F[li]; S.shortest=F[si];
+  S.ac=cnt(F.map(r=>r.type)); S.cs=cnt(F.map(r=>r.cs));
+  S.apt=cnt(F.flatMap(r=>[r.dep,r.arr])); S.depC=cnt(F.map(r=>r.dep)); S.arrC=cnt(F.filter(r=>r.tLand).map(r=>r.arr));
+  S.pairs=cnt(F.map(r=>r.dep&&r.arr?r.dep+" → "+r.arr:""));
+  S.rwys=cnt(F.flatMap(r=>[r.dep&&r.toHdg!=null?r.dep+" "+rwyOf(r.toHdg)+" (takeoff)":"", r.arr&&r.tdHdg!=null?r.arr+" "+rwyOf(r.tdHdg)+" (landing)":""]));
+  S.takeoffs=F.length; S.landings=F.filter(r=>r.tLand).length;
+  /* aircraft table */
+  const A=new Map(); F.forEach((r,i)=>{ const k=r.type||"Unknown"; const o=A.get(k)||{k,n:0,ms:0,nm:0,sc:[],vs:[]}; o.n++; o.ms+=D[i].dur; o.nm+=r.nm||0; o.sc.push(D[i].sc.s); if(r.vs!=null) o.vs.push(r.vs); A.set(k,o); });
+  S.acT=[...A.values()].map(o=>({...o,avgSc:avg(o.sc),avgVs:avg(o.vs),pct:o.n/F.length*100})).sort((a,b)=>b.n-a.n);
+  const ranked=S.acT.filter(o=>o.n>=2).sort((a,b)=>b.avgSc-a.avgSc); S.bestAc=(ranked[0]||S.acT.slice().sort((a,b)=>b.avgSc-a.avgSc)[0]);
+  /* landings */
+  const L=F.filter(r=>r.tLand && r.vs!=null); S.L=L; const V=L.map(r=>r.vs);
+  S.vsAvg=avg(V); S.vsBest=L.length?L.reduce((a,b)=>b.vs<a.vs?b:a):null; S.vsWorst=L.length?L.reduce((a,b)=>b.vs>a.vs?b:a):null;
+  S.butter=V.filter(v=>v<=120).length; S.hard=V.filter(v=>v>600).length;
+  S.u100=V.length?V.filter(v=>v<100).length/V.length*100:null; S.u200=V.length?V.filter(v=>v<200).length/V.length*100:null;
+  const TD=F.filter(r=>r.tLand&&r.tdGs).map(r=>r.tdGs); S.tdGs=avg(TD);
+  const LP=F.filter(r=>r.score&&r.score.parts).map(r=>{ const p=r.score.parts.find(x=>x[0]==="Landing"); return p?p[3]:null; }).filter(x=>x!=null); S.landPts=avg(LP);
+  S.sd=V.length>1?Math.sqrt(avg(V.map(v=>(v-S.vsAvg)**2))):null;
+  if(V.length>=6){ const k=Math.min(5,Math.floor(V.length/2)); S.trendNow=avg(V.slice(-k)); S.trendThen=avg(V.slice(0,V.length-k)); }
+  S.grades=["A+","A","B","C","D","E"].map(g=>[g,D.filter(d=>d.sc.g===g).length]);
+  S.landCats=[["Butter",0,120],["Smooth",121,250],["Normal",251,400],["Firm",401,600],["Hard",601,900],["Very hard",901,1e9]].map(([n,a,b])=>[n,V.filter(v=>v>=a&&v<=b).length]);
+  /* performance */
+  const cr=D.map(d=>d.cruise).filter(x=>x!=null); S.cruise=avg(cr);
+  S.maxAlt=F.reduce((a,b)=>b.maxAlt>a.maxAlt?b:a); S.maxGs=F.reduce((a,b)=>b.maxGs>a.maxGs?b:a);
+  S.avgGs=avg(D.map(d=>d.avgGs).filter(x=>x!=null)); S.avgNm=S.nm/F.length;
+  S.climb=avg(D.map(d=>d.climb).filter(x=>x!=null)); S.desc=avg(D.map(d=>d.desc).filter(x=>x!=null));
+  S.score=avg(D.map(d=>d.sc.s)); S.compl=D.filter(d=>d.done).length/F.length*100;
+  S.go=sum(F.map(r=>r.go||0)); S.goFlights=F.filter(r=>r.go).length; S.div=D.filter(d=>d.div).length; S.divList=F.filter((r,i)=>D[i].div);
+  S.uniqApt=new Set(F.flatMap(r=>[r.dep,r.arr]).filter(Boolean)).size; S.uniqAc=new Set(F.map(r=>r.type).filter(Boolean)).size;
+  return S;
+}
+function foStatsRender(){
+  const W=$("statsWrap"); if(!W) return; W.innerHTML="";
+  const S=foStatsCalc(foLog());
+  const card=document.createElement("article"); card.className="sts"; W.append(card);
+  if(!S.n){ card.innerHTML='<h3>Statistics</h3><p class="note">No flights yet. Track your plane and fly; every finished flight adds to your statistics here.</p>'; return; }
+  const mk=(tag,cls,txt,par)=>{ const x=document.createElement(tag); if(cls) x.className=cls; if(txt!=null) x.textContent=txt; if(par) par.append(x); return x; };
+  const H=t=>mk("h3",null,t,card);
+  const tiles=()=>mk("div","tiles",null,card);
+  const tile=(par,k,v,sub,hero)=>{ const d=mk("div","t"+(hero?" hero":""),null,par); mk("small",null,k,d); mk("b",null,v,d); if(sub) mk("span",null,sub,d); return d; };
+  const hrs=ms=>{ const m=Math.round(ms/60000); return Math.floor(m/60)+"h "+String(m%60).padStart(2,"0")+"m"; };
+  const fl=r=>r?(r.dep||"?")+" → "+(r.arr||"?")+" · "+new Date(r.done).toLocaleDateString([], {day:"numeric",month:"short"}):"";
+  const top=(c,f)=>c&&c.length?c[0][0]:"—";
+  const topN=(c,f,u)=>c&&c.length?(f?f(c[0][0])+" · ":"")+c[0][1]+" "+(u||"times"):"";
+  const dash=(v,f)=>v==null||isNaN(v)?"—":f(v);
+  const fpm=v=>"-"+fmtNum(v)+" fpm", pct=v=>Math.round(v)+"%";
+  const aptN=k=>k+(aptShort(k)?" "+aptShort(k):"");
+  const table=(par,cols,rows)=>{ const w=mk("div","tw",null,par), t=mk("table",null,null,w), tr=mk("tr",null,null,mk("thead",null,null,t)); cols.forEach(c=>mk("th",c.n?"n":null,c.h,tr)); const tb=mk("tbody",null,null,t); rows.forEach(r=>{ const row=mk("tr",null,null,tb); cols.forEach((c,i)=>{ const td=mk("td",c.n?"n":null,null,row); if(c.bar){ const b=mk("span","bar",null,td); b.style.width=Math.max(4,r[i]*0.9)+"px"; td.append(r[i].toFixed(0)+"%"); } else td.textContent=r[i]; }); }); };
+  const tip=mk("div","tip",null,card); tip.hidden=true;
+  const hover=(el,txt)=>{ el.addEventListener("pointerenter",e=>{ tip.textContent=txt; tip.hidden=false; }); el.addEventListener("pointermove",e=>{ tip.style.left=Math.min(innerWidth-tip.offsetWidth-8,e.clientX+12)+"px"; tip.style.top=(e.clientY-34)+"px"; }); el.addEventListener("pointerleave",()=>{ tip.hidden=true; }); };
+  const NSs="http://www.w3.org/2000/svg", sv=(tag,a,p)=>{ const e=document.createElementNS(NSs,tag); for(const k in a) e.setAttribute(k,a[k]); if(p) p.append(e); return e; };
+  const txt=(p,x,y,s,a)=>{ const t=sv("text",Object.assign({x,y,fill:"#8fae9d","font-size":11,"font-family":"IBM Plex Mono,monospace"},a||{}),p); t.textContent=s; return t; };
+  const barChart=(par,data,lab)=>{ /* vertical bars, one hue */
+    const w=400,h=170,pl=30,pb=22,pt=14, mx=Math.max(1,...data.map(d=>d[1])), bw=(w-pl)/data.length;
+    const s=sv("svg",{viewBox:`0 0 ${w} ${h}`,role:"img","aria-label":lab},par);
+    [0.5,1].forEach(f=>{ const y=h-pb-(h-pb-pt)*f; sv("line",{x1:pl,x2:w,y1:y,y2:y,stroke:"#26382f","stroke-dasharray":"3 4"},s); txt(s,pl-6,y+4,String(Math.round(mx*f)),{"text-anchor":"end"}); });
+    sv("line",{x1:pl,x2:w,y1:h-pb,y2:h-pb,stroke:"#3a5045"},s);
+    data.forEach((d,i)=>{ const bh=(h-pb-pt)*d[1]/mx, x=pl+i*bw+bw*0.18, ww=bw*0.64, y=h-pb-bh;
+      if(d[1]>0) sv("path",{d:`M${x},${h-pb} V${y+4} Q${x},${y} ${x+4},${y} H${x+ww-4} Q${x+ww},${y} ${x+ww},${y+4} V${h-pb} Z`,fill:"#10b981"},s);
+      if(d[1]>0) txt(s,x+ww/2,y-4,String(d[1]),{"text-anchor":"middle",fill:"#eaf6ef"});
+      txt(s,x+ww/2,h-6,d[0],{"text-anchor":"middle","font-family":"Outfit,system-ui,sans-serif"});
+      const hit=sv("rect",{x:pl+i*bw,y:pt,width:bw,height:h-pb-pt,class:"hit"},s); hover(hit,d[0]+": "+d[1]+" flight"+(d[1]===1?"":"s")); });
+  };
+  /* ===== 1. Flight information ===== */
+  H("Flight information");
+  let T=tiles();
+  tile(T,"Total flights",fmtNum(S.n),S.landings+" landed",true);
+  tile(T,"Flight hours",hrs(S.hours),"wheels up to touchdown");
+  tile(T,"Block hours",hrs(S.block),"first move to stop");
+  tile(T,"Distance",fmtNum(S.nm)+" nm");
+  tile(T,"Average flight",fmtDur(S.avgDur));
+  tile(T,"Longest flight",fmtDur(foDerive(S.longest).dur),fl(S.longest));
+  tile(T,"Shortest flight",fmtDur(foDerive(S.shortest).dur),fl(S.shortest));
+  tile(T,"Top aircraft",top(S.ac),topN(S.ac,null,"flights"));
+  tile(T,"Top airport",top(S.apt),topN(S.apt,aptShort,"visits"));
+  tile(T,"Top callsign",top(S.cs),topN(S.cs,null,"flights"));
+  tile(T,"Airports visited",String(S.uniqApt),"unique");
+  tile(T,"Aircraft flown",String(S.uniqAc),"unique types");
+  /* ===== 2. Landing analytics ===== */
+  H("Landing analytics");
+  T=tiles();
+  tile(T,"Average landing rate",dash(S.vsAvg,fpm),S.L.length+" landings measured",true);
+  tile(T,"Best landing",S.vsBest?fpm(S.vsBest.vs):"—",fl(S.vsBest));
+  tile(T,"Worst landing",S.vsWorst?fpm(S.vsWorst.vs):"—",fl(S.vsWorst));
+  tile(T,"Butter landings",String(S.butter),"120 fpm or softer");
+  tile(T,"Hard landings",String(S.hard),"harder than 600 fpm");
+  tile(T,"Touchdown speed",dash(S.tdGs,v=>Math.round(v)+" kt"),"average");
+  tile(T,"Touchdown vertical speed",dash(S.vsAvg,v=>"-"+Math.round(v)+" fpm"),"average");
+  tile(T,"Landing score",dash(S.landPts,v=>Math.round(v)+" / 50"),"average");
+  tile(T,"Softer than 100 fpm",dash(S.u100,pct),"of landings");
+  tile(T,"Softer than 200 fpm",dash(S.u200,pct),"of landings");
+  tile(T,"Consistency",dash(S.sd,v=>"± "+Math.round(v)+" fpm"),S.sd==null?"":S.sd<80?"very consistent":S.sd<160?"fairly consistent":"varies a lot");
+  tile(T,"Trend",S.trendNow!=null?(S.trendNow<S.trendThen?"Improving":"Getting firmer"):"—",S.trendNow!=null?"last 5 avg -"+Math.round(S.trendNow)+" vs -"+Math.round(S.trendThen)+" before":"needs 6+ landings");
+  if(S.L.length){
+    /* landing history: each landing + 5-flight average */
+    const b=mk("div","box",null,card); mk("small",null,"Landing history · lower is softer",b);
+    const lg=mk("div","lg",null,b); lg.innerHTML='<span><i style="background:#10b981"></i>Each landing</span><span><i class="ln" style="background:#0ea5e9"></i>5-landing average</span>';
+    const w=800,h=230,pl=48,pr=10,pt=10,pb=26, V=S.L.map(r=>r.vs), mx=Math.max(300,Math.ceil(Math.max(...V)/100)*100);
+    const X=i=>pl+(V.length===1?(w-pl-pr)/2:i*(w-pl-pr)/(V.length-1)), Y=v=>pt+(h-pt-pb)*v/mx;
+    const s=sv("svg",{viewBox:`0 0 ${w} ${h}`,role:"img","aria-label":"Landing rate of each flight over time"},b);
+    [0,0.25,0.5,0.75,1].forEach(f=>{ const y=Y(mx*f); sv("line",{x1:pl,x2:w-pr,y1:y,y2:y,stroke:"#26382f","stroke-dasharray":f?"3 4":"0"},s); txt(s,pl-6,y+4,f?"-"+Math.round(mx*f):"0",{"text-anchor":"end"}); });
+    sv("rect",{x:pl,y:Y(0),width:w-pl-pr,height:Y(120)-Y(0),fill:"rgba(163,230,53,.07)"},s); txt(s,w-pr-4,Y(120)-5,"butter zone",{"text-anchor":"end",fill:"#a3e635","font-family":"Outfit,system-ui,sans-serif"});
+    const ra=V.map((v,i)=>{ const a=V.slice(Math.max(0,i-4),i+1); return a.reduce((x,y)=>x+y,0)/a.length; });
+    if(V.length>1) sv("polyline",{points:ra.map((v,i)=>X(i).toFixed(1)+","+Y(v).toFixed(1)).join(" "),fill:"none",stroke:"#0ea5e9","stroke-width":2,"stroke-linejoin":"round"},s);
+    const r=V.length>120?3:4.5;
+    S.L.forEach((f,i)=>{ sv("circle",{cx:X(i),cy:Y(f.vs),r,fill:"#10b981",stroke:"#15211c","stroke-width":2},s); const hit=sv("circle",{cx:X(i),cy:Y(f.vs),r:Math.max(9,r+5),class:"hit"},s); hover(hit,(f.dep||"?")+" → "+(f.arr||"?")+" · "+f.cs+" · -"+f.vs+" fpm · "+new Date(f.done).toLocaleDateString([], {day:"numeric",month:"short"})); });
+    txt(s,pl,h-6,"oldest",{"font-family":"Outfit,system-ui,sans-serif"}); txt(s,w-pr,h-6,"newest",{"text-anchor":"end","font-family":"Outfit,system-ui,sans-serif"});
+    const two=mk("div","two",null,card);
+    const b1=mk("div","box",null,two); mk("small",null,"Landing rate distribution",b1); barChart(b1,S.landCats.map(([n,c])=>[n.replace("Very hard","V.hard"),c]),"How many landings in each rating");
+    const b2=mk("div","box",null,two); mk("small",null,"Flight grade distribution",b2); barChart(b2,S.grades,"How many flights got each grade");
+  }
+  /* ===== 3. Flight performance ===== */
+  H("Flight performance");
+  T=tiles();
+  tile(T,"Average flight score",dash(S.score,v=>Math.round(v)+" / 100"),"",true);
+  tile(T,"Average cruise",dash(S.cruise,v=>fmtNum(Math.round(v/100)*100)+" ft"));
+  tile(T,"Highest altitude",fmtNum(S.maxAlt.maxAlt)+" ft",fl(S.maxAlt));
+  tile(T,"Average ground speed",dash(S.avgGs,v=>Math.round(v)+" kt"),"in the air");
+  tile(T,"Highest ground speed",fmtNum(S.maxGs.maxGs)+" kt",fl(S.maxGs));
+  tile(T,"Average distance",S.avgNm.toFixed(1)+" nm");
+  tile(T,"Average flight time",fmtDur(S.avgDur));
+  tile(T,"Average climb rate",dash(S.climb,v=>fmtNum(v)+" fpm"),"takeoff to cruise");
+  tile(T,"Average descent rate",dash(S.desc,v=>fmtNum(v)+" fpm"),"cruise to touchdown");
+  tile(T,"Completion rate",pct(S.compl),"landed and stopped");
+  tile(T,"Go-arounds",String(S.go),S.goFlights?"on "+S.goFlights+" flight"+(S.goFlights===1?"":"s"):"none detected");
+  tile(T,"Diversions",String(S.div),S.div?"landed away from the plan":"none detected");
+  /* ===== 4. Aircraft ===== */
+  H("Aircraft");
+  T=tiles(); tile(T,"Most successful aircraft",S.bestAc?S.bestAc.k:"—",S.bestAc?"average score "+Math.round(S.bestAc.avgSc)+(S.bestAc.n<2?" (1 flight)":""):"");
+  let b=mk("div","box",null,card); mk("small",null,"Per aircraft type",b);
+  table(b,[{h:"Aircraft"},{h:"Flights",n:1},{h:"Usage",bar:1},{h:"Hours",n:1},{h:"Distance",n:1},{h:"Avg score",n:1},{h:"Avg landing",n:1}],
+    S.acT.map(o=>[o.k,String(o.n),o.pct,hrs(o.ms),fmtNum(o.nm)+" nm",Math.round(o.avgSc)+"",o.avgVs==null?"—":"-"+Math.round(o.avgVs)+" fpm"]));
+  /* ===== 5. Airports ===== */
+  H("Airports");
+  T=tiles();
+  tile(T,"Top departure",top(S.depC),topN(S.depC,aptShort)); tile(T,"Top arrival",top(S.arrC),topN(S.arrC,aptShort));
+  tile(T,"Top route",top(S.pairs),topN(S.pairs,null,"flights")); tile(T,"Takeoffs",fmtNum(S.takeoffs)); tile(T,"Landings",fmtNum(S.landings));
+  tile(T,"Top runway",S.rwys.length?S.rwys[0][0].replace(/ \(.*\)/,""):"—",S.rwys.length?S.rwys[0][0].match(/\((.*)\)/)[1]+" · "+S.rwys[0][1]+" times":"recorded from new flights");
+  const two=mk("div","two",null,card);
+  b=mk("div","box",null,two); mk("small",null,"Airport visit ranking",b);
+  table(b,[{h:"#"},{h:"Airport"},{h:"Visits",n:1}],S.apt.slice(0,10).map((a,i)=>[String(i+1),aptN(a[0]),String(a[1])]));
+  b=mk("div","box",null,two); mk("small",null,"Most flown routes",b);
+  table(b,[{h:"#"},{h:"Route"},{h:"Flights",n:1}],S.pairs.slice(0,10).map((a,i)=>[String(i+1),a[0],String(a[1])]));
+  if(S.rwys.length){ b=mk("div","box",null,card); mk("small",null,"Most used runways",b); table(b,[{h:"Runway"},{h:"Times",n:1}],S.rwys.slice(0,10).map(a=>[a[0],String(a[1])])); }
+  mk("p","note","Runways come from your heading at takeoff and touchdown, so they're recorded from your next flight on. Climb, descent and cruise need the flight's path data. Very old reports may have lost theirs to save space.",card);
+}
+function setOpsTab(t){
+  FO_TAB=t; document.querySelectorAll(".opsTabs button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.t===t)));
+  $("eofWrap").hidden=t!=="report"; $("statsWrap").hidden=t!=="stats";
+  const lc=$("opsLiveCard"); if(lc && t==="stats") lc.hidden=true; else { try{ foLiveDraw(); }catch(e){} }
+  if(t==="stats") foStatsRender();
+  try{ localStorage.setItem("atc24-ops-tab",t); }catch(e){}
+}
+document.querySelectorAll(".opsTabs button").forEach(b=>b.onclick=()=>setOpsTab(b.dataset.t));
 $("opsTrack").onclick=()=>setTracking(!TRACK.on);
 $("opsFind").addEventListener("input",()=>foRender());
 $("opsEnd").onclick=()=>{ if(FO&&FO.tOff) foFinish(FO.phase==="air"?"lost":"done"); };
@@ -2083,6 +2298,7 @@ function setApp(ops){
   h.title= ops? "Switch to Flight Assist" : "Switch to Flight Ops";
   $("appSub").textContent= ops? "Your flights, recorded live from the game, with a report when you land." : "Fill in the plan, check it, then copy it into the game's flight plan.";
   document.title= ops? "Flight Ops · Flight Assist" : "Flight Assist";
+  if(ops){ let t="report"; try{ t=localStorage.getItem("atc24-ops-tab")||"report"; }catch(e){} setOpsTab(t==="stats"?"stats":"report"); }
   if(ops){ if(!FO_VIEW){ let id=""; try{ id=localStorage.getItem("atc24-ops-view")||""; }catch(e){} const log=foLog(); FO_VIEW=log.find(x=>x.id===id)||log[0]||null; } foRender(); foShowReport(FO_VIEW); }
 }
 $("appTitle").addEventListener("click",()=>{ location.hash=document.body.classList.contains("ops")?"#plan":"#ops"; });
