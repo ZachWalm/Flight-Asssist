@@ -277,7 +277,9 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:
 .checks li{padding:7px 10px;border-radius:6px;background:var(--warn-bg);color:var(--warn)}
 .checks li.ok{background:transparent;color:var(--ok);padding-left:0}
 .saved{margin-top:18px}
-.saved ul{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-direction:column;gap:6px}
+.saved ul{list-style:none;padding:0 4px 0 0;margin:8px 0 0;display:flex;flex-direction:column;gap:6px;max-height:340px;overflow:auto}
+.listfind{width:100%;margin-top:8px}
+.hist{max-height:460px;overflow:auto;padding-right:4px!important}
 .saved li{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid var(--line);border-radius:6px;padding:6px 8px 6px 10px;font:500 13px var(--f-mono)}
 .saved li span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .saved li div{display:flex;gap:4px;flex-shrink:0}
@@ -617,6 +619,7 @@ footer{margin-top:22px;color:var(--muted);font-size:.78rem}
       </div>
       <div class="panel">
         <h2>Past flights</h2>
+        <input class="listfind" id="opsFind" type="search" placeholder="Search flights: callsign, airport, aircraft" hidden>
         <ul class="hist" id="opsHist"></ul>
         <p class="opsNote" id="opsHistNote">Your reports are kept on this device.</p>
       </div>
@@ -989,7 +992,9 @@ let COPILOT=false;
 function saveDraft(){ if(COPILOT) return; const o=store(); o.draft=snapshot(); persist(o); if(typeof livePush==="function") livePush(); }
 function renderSaved(){
   const list=store().saved||[]; $("savedBox").hidden=!list.length; const ul=$("savedList"); ul.innerHTML="";
-  list.forEach((p,i)=>{
+  let f=$("savedFind"); if(!f){ f=document.createElement("input"); f.type="search"; f.id="savedFind"; f.className="listfind"; f.placeholder="Search saved plans"; f.addEventListener("input",renderSaved); ul.before(f); }
+  f.hidden=list.length<6; const q=f.value.trim().toLowerCase();
+  list.forEach((p,i)=>{ if(q && ![p.callsign,p.incs,p.dep,p.arr,p.aircraft].join(" ").toLowerCase().includes(q)) return;
     const li=document.createElement("li"); const sp=document.createElement("span");
     sp.textContent=`${p.callsign||p.incs||"—"}  ${p.dep||"?"}→${p.arr||"?"}  ${p.rules}`; li.append(sp);
     const d=document.createElement("div");
@@ -1798,6 +1803,15 @@ atisLoad(); setInterval(atisLoad,60000); setTimeout(levelFill,0);
 const FO_KEY="atc24-ops-cur", FO_LOG="atc24-ops-log";
 let FO=null, FO_VIEW=null, FO_LOST=0;
 try{ FO=JSON.parse(localStorage.getItem(FO_KEY)||"null"); if(FO && Date.now()-(FO.last||0)>45*60000) FO=null; }catch(e){ FO=null; }
+function foStore(log){
+  /* keeps every report; if the browser runs out of room, the oldest reports lose their map trail first (scores and stats stay) */
+  for(let i=log.length-1;;i--){
+    try{ localStorage.setItem(FO_LOG,JSON.stringify(log)); return true; }catch(e){}
+    while(i>0 && !(log[i].pts&&log[i].pts.length>2)) i--;
+    if(i<=0) return false;
+    const p=log[i].pts; log[i].pts=[p[0],p[p.length-1]]; log[i].thin=1;
+  }
+}
 function foLog(){ try{ return JSON.parse(localStorage.getItem(FO_LOG)||"[]"); }catch(e){ return []; } }
 function foSaveCur(){ if(COPILOT) return; try{ if(FO) localStorage.setItem(FO_KEY,JSON.stringify(FO)); else localStorage.removeItem(FO_KEY); }catch(e){} }
 function foApt(x,y){ const [k,d]=nearestApt(x,y); return d<7000?k:""; }
@@ -1893,7 +1907,7 @@ function foFinish(end){
   r.end=end; r.done=Date.now();
   const step=Math.max(1,Math.ceil(r.pts.length/400)); r.pts=r.pts.filter((q,i)=>i%step===0||i===r.pts.length-1);
   r.score=foScore(r); r.id=r.done.toString(36);
-  { const log=foLog(); log.unshift(r); try{ localStorage.setItem(FO_LOG,JSON.stringify(log.slice(0,30))); }catch(e){ try{ localStorage.setItem(FO_LOG,JSON.stringify(log.slice(0,8))); }catch(_){} } }
+  { const log=foLog(); log.unshift(r); foStore(log); }
   FO_VIEW=r; try{ localStorage.setItem("atc24-ops-view",r.id); }catch(e){} foRender(); foShowReport(r);
   if(document.body.classList.contains("ops")) toast("Flight complete. Your report is ready.");
   else toast("Flight complete. Open Flight Ops to see your report.");
@@ -1921,7 +1935,9 @@ function foRender(){
     : FO&&FO.phase==="landed" ? "Nice. Come to a stop and the report appears after 15 seconds."
     : FO&&FO.phase==="air" ? "Recording. Your report appears after you land and stop."
     : "Recording starts properly when you take off.";
-  const h=$("opsHist"), log=foLog(); h.innerHTML="";
+  const h=$("opsHist"), all=foLog(), fq=(($("opsFind")||{}).value||"").trim().toLowerCase(); h.innerHTML="";
+  const fb=$("opsFind"); if(fb) fb.hidden=all.length<6;
+  const log=fq?all.filter(r=>[r.cs,r.dep,r.arr,r.type,aptShort(r.dep),aptShort(r.arr)].join(" ").toLowerCase().includes(fq)):all;
   log.forEach(r=>{ const li=document.createElement("li"), b=document.createElement("button"); b.type="button";
     if(FO_VIEW&&FO_VIEW.id===r.id) b.setAttribute("aria-current","true");
     const a=document.createElement("span"); a.className="r"; a.textContent=(r.dep||"???")+" → "+(r.arr||"???")+"  "+r.cs;
@@ -1929,7 +1945,7 @@ function foRender(){
     const d=document.createElement("span"); d.className="d"; d.textContent=new Date(r.done).toLocaleDateString([], {day:"numeric",month:"short"})+" · "+fmtDur((r.tLand||r.last)-r.tOff)+" · "+(r.score?r.score.land:"");
     b.append(a,g,d); b.onclick=()=>{ FO_VIEW=r; foShowReport(r); foRender(); }; li.append(b); h.append(li); });
   try{ foLiveDraw(); }catch(e){ console.warn(e); }
-  $("opsHistNote").textContent= log.length? "Your last "+Math.min(log.length,30)+" reports are kept on this device." : "No flights yet. Your reports are kept on this device.";
+  $("opsHistNote").textContent= all.length? all.length+" flight"+(all.length===1?"":"s")+" saved on this device"+(fq?" · showing "+log.length:"")+". There\u2019s no limit." : "No flights yet. Your reports are kept on this device.";
 }
 
 /* zoom and drag for the Flight Ops maps. svg._z.vb is the user's view; null means auto-fit */
@@ -2020,7 +2036,7 @@ function foShowReport(r){
   const b2=mk("div","box",null,vis); mk("small",null,"Altitude · peak "+fmtNum(r.maxAlt)+" ft",b2); b2.append(foAltSvg(r));
   const ul=mk("ul","chk",null,card); sc.parts.forEach(([k,v,ok,pts])=>{ const li=mk("li",ok?"ok":"no",null,ul); mk("span",null,k,li); mk("b",null,v+" · +"+pts,li); });
   const ft=mk("div","foot",null,card);
-  const del=mk("button","btn","Delete",ft); del.type="button"; del.onclick=()=>{ const log=foLog().filter(x=>x.id!==r.id); try{ localStorage.setItem(FO_LOG,JSON.stringify(log)); }catch(e){} FO_VIEW=log[0]||null; foShowReport(FO_VIEW); foRender(); };
+  const del=mk("button","btn","Delete",ft); del.type="button"; del.onclick=()=>{ const log=foLog().filter(x=>x.id!==r.id); foStore(log); FO_VIEW=log[0]||null; foShowReport(FO_VIEW); foRender(); };
   const cp=mk("button","btn primary","Copy report for Discord",ft); cp.type="button";
   cp.onclick=()=>copy(["**Flight Ops report** "+(r.cs||""),
     (r.dep||"???")+" → "+(r.arr||"???")+" · "+(r.type||""),
@@ -2057,6 +2073,7 @@ function foAltSvg(r){
   return svg;
 }
 $("opsTrack").onclick=()=>setTracking(!TRACK.on);
+$("opsFind").addEventListener("input",()=>foRender());
 $("opsEnd").onclick=()=>{ if(FO&&FO.tOff) foFinish(FO.phase==="air"?"lost":"done"); };
 /* the title switches between the two apps */
 function setApp(ops){
@@ -2211,7 +2228,7 @@ $("wp").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault();
 $("form").addEventListener("submit",e=>e.preventDefault());
 $("copyBtn").onclick=()=>copy(planText(),"Plan copied.");
 $("copyRte").onclick=()=>copy(routeString(),"Route copied.");
-$("saveBtn").onclick=()=>{ const o=store(); o.saved=o.saved||[]; o.saved.unshift(snapshot()); o.saved=o.saved.slice(0,12); persist(o); renderSaved(); toast("Saved."); };
+$("saveBtn").onclick=()=>{ const o=store(); o.saved=o.saved||[]; o.saved.unshift(snapshot()); persist(o); renderSaved(); toast("Saved."); };
 $("resetBtn").onclick=()=>{ load({rules:"IFR",aircraft:"Airbus A320"}); toast("Form cleared."); };
 route();
 
